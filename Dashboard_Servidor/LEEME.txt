@@ -1,0 +1,14 @@
+SERVIDOR, BASE DE DATOS Y DASHBOARD - Proyecto 3, Desarrollo de Software VIII
+
+Necesitas en la PC (Windows): Python 3 y Mosquitto (instalado en C:\Program Files\mosquitto).
+
+Primera vez:
+  1. mosquitto\crear_claves.bat   (clave de esp32: clave_esp32 / clave de servidor: clave_servidor)
+
+Cada vez que lo uses:
+  1. mosquitto\iniciar_mosquitto.bat   (deja la ventana abierta)
+  2. iniciar_servidor.bat              (debe decir "[MQTT] Conectado al broker")
+  3. Abre http://localhost:5000  ->  usuario admin / clave admin123 (cambiala en Usuarios)
+
+La base de datos se crea sola: proteccion.db (se puede abrir con DB Browser for SQLite).
+Todos los detalles estan en la Guia completa del proyecto.

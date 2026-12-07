@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block titulo %}Panel{% endblock %}
+{% block contenido %}
+<h1>Panel en vivo</h1>
+<p class="sub">Se actualiza solo cada 3 segundos · <span id="hora">--:--:--</span></p>
+
+<div id="banner" class="aviso-alarma">
+  <span id="banner-texto"></span>
+  <button class="exito" onclick="comando('confirmar')">Confirmar</button>
+  <button onclick="comando('silenciar')">Silenciar buzzer</button>
+</div>
+
+<div class="rejilla r4">
+  <div class="tarjeta dato">
+    <div class="etq">Estado del sistema</div>
+    <div class="val nivel"><span id="foco" class="foco"></span><span id="estado">—</span></div>
+    <div class="nota" id="nivel">Sin datos todavía</div>
+  </div>
+  <div class="tarjeta dato">
+    <div class="etq">Objeto</div>
+    <div class="val" id="objeto">—</div>
+    <div class="nota" id="gracia">&nbsp;</div>
+  </div>
+  <div class="tarjeta dato">
+    <div class="etq">Área (sensor PIR)</div>
+    <div class="val" id="area">—</div>
+    <div class="nota">Presencia de personas cerca</div>
+  </div>
+  <div class="tarjeta dato">
+    <div class="etq">Modo</div>
+    <div class="val" id="modo">—</div>
+    <div class="nota" id="armado">&nbsp;</div>
+  </div>
+</div>
+
+<div class="rejilla r2" style="margin-top:16px">
+  <div class="tarjeta">
+    <h2>Controles</h2>
+    <div class="botones" style="margin-bottom:14px">
+      <button class="primario" onclick="comando('armar')">Armar</button>
+      <button onclick="comando('desarmar')">Desarmar</button>
+      <button class="exito" onclick="comando('confirmar')">Confirmar aviso/alarma</button>
+      <button onclick="comando('silenciar')">Silenciar buzzer</button>
+    </div>
+    <label>Modo de operación</label>
+    <div class="botones" id="modos">
+      {% for clave, nombre in MODOS.items() %}
+      <button data-modo="{{ clave }}" onclick="comando('modo', '{{ clave }}')">{{ nombre }}</button>
+      {% endfor %}
+    </div>
+    <p class="mini" id="respuesta" style="margin-top:12px">&nbsp;</p>
+  </div>
+  <div class="tarjeta">
+    <h2>Dispositivo</h2>
+    <dl class="lista-datos">
+      <dt>ESP32</dt><dd id="d-conexion">—</dd>
+      <dt>Servidor ↔ broker</dt><dd id="d-broker">—</dd>
+      <dt>Última conexión</dt><dd id="d-ultima">—</dd>
+      <dt>Tiempo encendido</dt><dd id="d-uptime">—</dd>
+      <dt>Memoria libre</dt><dd id="d-memoria">—</dd>
+      <dt>Señal Wi-Fi</dt><dd id="d-rssi">—</dd>
+      <dt>Mensajes pendientes</dt><dd id="d-pendientes">—</dd>
+      <dt>Reglas activas</dt><dd id="d-reglas">v{{ reglas.version }}</dd>
+    </dl>
+    <button class="mini" style="margin-top:12px" onclick="comando('caida')" title="Para la demostración">Simular caída de Wi-Fi (20 s)</button>
+  </div>
+</div>
+
+<div class="rejilla r2" style="margin-top:16px">
+  <div class="tarjeta">
+    <h2>Últimos eventos <a class="mini" href="{{ url_for('historial') }}" style="float:right">Ver historial completo →</a></h2>
+    <div class="tabla-scroll">
+      <table>
+        <thead><tr><th>Hora</th><th>Evento</th><th>Severidad</th><th>Detalle</th></tr></thead>
+        <tbody id="eventos"><tr><td colspan="4" class="vacio">Esperando datos del ESP32…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="tarjeta">
+    <h2>Hoy</h2>
+    <dl class="lista-datos">
+      <dt>Eventos</dt><dd id="h-total">0</dd>
+      <dt>Avisos</dt><dd id="h-avisos">0</dd>
+      <dt>Alertas</dt><dd id="h-alertas">0</dd>
+      <dt>Alarmas críticas</dt><dd id="h-criticas">0</dd>
+    </dl>
+    <h2 style="margin-top:18px">Reglas</h2>
+    <dl class="lista-datos">
+      {% for clave, etiqueta, mn, mx, u in campos[:5] %}
+      <dt>{{ etiqueta }}</dt><dd>{{ reglas[clave] }} {{ u }}</dd>
+      {% endfor %}
+    </dl>
+    <a class="mini" href="{{ url_for('configuracion') }}">Cambiar configuración →</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CSRF = "{{ csrf }}";
+const NOMBRE_ESTADO = {DESARMADO: "Desarmado", ARMANDO: "Armando…", ARMADO: "Armado", AVISO: "Aviso",
+  ALERTA: "Alerta", CRITICA: "Alarma crítica", CONFIRMADA: "Alarma confirmada", MANTENIMIENTO: "Mantenimiento"};
+const NIVEL = ["Nivel 0 · normal", "Nivel 1 · aviso", "Nivel 2 · alerta", "Nivel 3 · crítico"];
+const MODO = {vigilancia: "Vigilancia", clase: "Horario de clase", mantenimiento: "Mantenimiento"};
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function duracion(s) {
+  if (s == null) return "—";
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return h ? `${h} h ${m} min` : `${m} min ${s % 60} s`;
+}
+
+async function actualizar() {
+  try {
+    const r = await fetch("{{ url_for('api_estado') }}");
+    if (r.status !== 200) { location.href = "{{ url_for('login') }}"; return; }
+    const d = await r.json();
+    $("hora").textContent = d.ahora;
+    $("d-broker").innerHTML = d.broker_ok ? '<span class="pastilla ok">conectado</span>' : '<span class="pastilla mal">sin conexión</span>';
+    const e = d.estado;
+    if (d.dispositivo) {
+      $("d-conexion").innerHTML = d.en_linea ? '<span class="pastilla ok">en línea</span>'
+        : `<span class="pastilla mal">${d.dispositivo.estado_conexion === "offline" ? "desconectado" : "sin datos recientes"}</span>`;
+      $("d-ultima").textContent = d.dispositivo.ultima_conexion || "—";
+    }
+    if (e) {
+      $("estado").textContent = NOMBRE_ESTADO[e.estado] || e.estado;
+      $("foco").className = "foco n" + (e.nivel || 0);
+      $("nivel").textContent = NIVEL[e.nivel || 0] + (e.escalamientos ? ` · ${e.escalamientos} escalamiento(s)` : "") + (e.silenciado ? " · silenciado" : "");
+      $("objeto").textContent = e.objeto === "en_su_lugar" ? "En su lugar" : "Retirado";
+      $("objeto").style.color = e.objeto === "en_su_lugar" ? "var(--verde)" : "var(--rojo)";
+      $("gracia").textContent = e.estado === "ALERTA" && e.gracia_restante_s ? `Quedan ${e.gracia_restante_s} s para desarmar` : " ";
+      $("area").textContent = {vacia: "Vacía", presencia: "Presencia", calentando: "PIR estabilizándose"}[e.area] || e.area;
+      $("modo").textContent = MODO[e.modo] || e.modo;
+      $("armado").textContent = e.armado ? "Sistema armado" : "Sistema desarmado";
+      document.querySelectorAll("#modos button").forEach(b => b.classList.toggle("elegido", b.dataset.modo === e.modo));
+      $("d-uptime").textContent = duracion(e.uptime_s);
+      $("d-memoria").textContent = e.memoria_libre ? (e.memoria_libre / 1024).toFixed(0) + " KB" : "—";
+      $("d-rssi").textContent = e.rssi_dbm != null ? e.rssi_dbm + " dBm" : "—";
+      $("d-pendientes").textContent = e.pendientes ?? "—";
+      $("d-reglas").textContent = "v" + (e.reglas_version ?? "?");
+      const b = $("banner");
+      b.className = "aviso-alarma" + (e.nivel >= 2 && d.en_linea ? " n" + e.nivel : "");
+      $("banner-texto").textContent = e.nivel >= 3 ? (e.estado === "CONFIRMADA" ? "Alarma confirmada: el objeto todavía no vuelve" : "ALARMA CRÍTICA: el objeto fue retirado sin autorización")
+        : "ALERTA: " + (e.objeto === "retirado" ? "el objeto fue retirado, corre el tiempo de gracia" : "una persona sigue cerca sin confirmar");
+    }
+    $("h-total").textContent = d.hoy.total || 0;
+    $("h-avisos").textContent = d.hoy.avisos || 0;
+    $("h-alertas").textContent = d.hoy.alertas || 0;
+    $("h-criticas").textContent = d.hoy.criticas || 0;
+    if (d.eventos.length) {
+      $("eventos").innerHTML = d.eventos.map(ev => `<tr><td>${esc(ev.hora)}</td><td>${esc(ev.evento)}</td>
+        <td><span class="pastilla sev-${esc(ev.severidad)}">${esc(ev.severidad)}</span></td>
+        <td>${esc(ev.detalle)}${ev.usuario ? ` <span class="mini">· ${esc(ev.usuario)}</span>` : ""}</td></tr>`).join("");
+    }
+  } catch (err) { $("hora").textContent = "sin conexión con el servidor"; }
+}
+
+async function comando(cmd, valor) {
+  $("respuesta").textContent = "Enviando…";
+  const r = await fetch("{{ url_for('api_comando') }}", {method: "POST",
+    headers: {"Content-Type": "application/json", "X-CSRF": CSRF}, body: JSON.stringify({cmd, valor})});
+  const d = await r.json();
+  if (!d.ok) { $("respuesta").textContent = "✗ " + d.msg; return; }
+  $("respuesta").textContent = `Comando #${d.id} enviado, esperando al ESP32…`;
+  for (let i = 0; i < 10; i++) {
+    await new Promise(res => setTimeout(res, 700));
+    const c = await (await fetch(`/api/comando/${d.id}`)).json();
+    if (c.resultado !== "esperando") {
+      $("respuesta").textContent = (c.resultado === "aceptado" ? "✓ " : "✗ ") + `${cmd}: ${c.mensaje_respuesta || c.resultado}`;
+      actualizar(); return;
+    }
+  }
+  $("respuesta").textContent = "El ESP32 no respondió. Revisa que esté conectado.";
+}
+
+actualizar();
+setInterval(actualizar, 3000);
+</script>
+{% endblock %}

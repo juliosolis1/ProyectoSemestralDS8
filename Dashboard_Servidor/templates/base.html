@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Dashboard{% endblock %} · Protección de objetos</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+{% if usuario %}
+<header class="barra">
+  <div class="marca">Protección de objetos · {{ dispositivo_id }}</div>
+  <nav>
+    <a href="{{ url_for('panel') }}" class="{{ 'activo' if request.endpoint == 'panel' }}">Panel</a>
+    <a href="{{ url_for('historial') }}" class="{{ 'activo' if request.endpoint == 'historial' }}">Historial</a>
+    <a href="{{ url_for('configuracion') }}" class="{{ 'activo' if request.endpoint == 'configuracion' }}">Configuración</a>
+    <a href="{{ url_for('bitacora') }}" class="{{ 'activo' if request.endpoint == 'bitacora' }}">Bitácora</a>
+    {% if rol == 'admin' %}<a href="{{ url_for('usuarios') }}" class="{{ 'activo' if request.endpoint == 'usuarios' }}">Usuarios</a>{% endif %}
+  </nav>
+  <div class="cuenta">{{ usuario }} ({{ rol }}) <a href="{{ url_for('logout') }}">Salir</a></div>
+</header>
+{% endif %}
+<main>
+  {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% if mensajes %}<div class="mensajes">{% for cat, m in mensajes %}<div class="mensaje {{ cat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+  {% endwith %}
+  {% block contenido %}{% endblock %}
+</main>
+<footer>Prototipo educativo · Desarrollo de Software VIII (UTP). El sistema protege objetos, no vigila personas: no usa cámaras ni micrófonos y solo registra eventos con su hora.</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

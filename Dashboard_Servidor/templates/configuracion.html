@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block titulo %}Configuración{% endblock %}
+{% block contenido %}
+<h1>Configuración</h1>
+<p class="sub">Las reglas viven en <code>reglas.json</code> del ESP32. Al guardar, se envían por MQTT y el ESP32 las valida
+  y las aplica sin reprogramarlo. Versión activa: <strong>v{{ r.version }}</strong>{% if fila %} · cambiada por {{ fila.cambiado_por }} el {{ fila.momento }}{% endif %}</p>
+{% if rol != 'admin' %}<div class="mensaje info">Solo un administrador puede cambiar las reglas.</div>{% endif %}
+
+<form method="post">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="rejilla r2i">
+  <div class="tarjeta">
+    <h2>Tiempos y filtros de falsas alarmas</h2>
+    {% for clave, etiqueta, mn, mx, u in campos %}
+    <div class="fila-campo">
+      <div><div>{{ etiqueta }}</div><div class="rango">entre {{ mn }} y {{ mx }} {{ u }}</div></div>
+      <div><input type="number" name="{{ clave }}" value="{{ r[clave] }}" min="{{ mn }}" max="{{ mx }}" required> {{ u }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  <div>
+    <div class="tarjeta">
+      <h2>Horario de clase</h2>
+      <p class="mini">En esta franja la presencia de personas no genera avisos; el retiro del objeto sí genera alarma.</p>
+      <div class="campo"><label class="check"><input type="checkbox" name="hc_activo" value="1" {{ 'checked' if r.horario_clase.activo }}> Activar horario automático</label></div>
+      <div class="botones campo">
+        <div><label>Inicio</label><input type="time" name="hc_inicio" value="{{ r.horario_clase.inicio }}"></div>
+        <div><label>Fin</label><input type="time" name="hc_fin" value="{{ r.horario_clase.fin }}"></div>
+      </div>
+      <div class="campo"><label>Días</label>
+        <div class="dias">{% for d in dias %}<label><input type="checkbox" name="hc_dias" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in r.horario_clase.dias }}> {{ d }}</label>{% endfor %}</div>
+      </div>
+      <label class="check"><input type="checkbox" name="hc_registrar" value="1" {{ 'checked' if r.horario_clase.registrar_presencia }}> Registrar la presencia en el historial</label>
+    </div>
+    <div class="tarjeta" style="margin-top:16px">
+      <h2>Armado automático</h2>
+      <div class="campo"><label class="check"><input type="checkbox" name="aa_activo" value="1" {{ 'checked' if r.armado_auto.activo }}> Armar y desarmar solo por horario</label></div>
+      <div class="botones">
+        <div><label>Armar a las</label><input type="time" name="aa_armar" value="{{ r.armado_auto.armar }}"></div>
+        <div><label>Desarmar a las</label><input type="time" name="aa_desarmar" value="{{ r.armado_auto.desarmar }}"></div>
+      </div>
+      <p class="mini">El horario necesita la hora del ESP32, que se sincroniza por internet (NTP) al conectarse al Wi-Fi.</p>
+    </div>
+    {% if rol == 'admin' %}<div style="margin-top:16px"><button class="primario" type="submit">Guardar y enviar al ESP32</button></div>{% endif %}
+  </div>
+</div>
+</form>
+
+<div class="rejilla r2i" style="margin-top:16px">
+  <div class="tarjeta">
+    <h2>Últimos cambios enviados</h2>
+    <div class="tabla-scroll"><table>
+      <thead><tr><th>#</th><th>Fecha</th><th>Usuario</th><th>Cambio</th><th>Resultado</th></tr></thead>
+      <tbody>
+      {% for c in cambios %}
+        <tr><td>{{ c.id }}</td><td class="nw">{{ c.enviado_en }}</td><td>{{ c.usuario }}</td><td class="mini">{{ c.cmd }} {{ c.parametros }}</td>
+          <td><span class="pastilla {{ 'ok' if c.resultado == 'aceptado' else ('mal' if c.resultado == 'rechazado' else 'neutro') }}">{{ c.resultado }}</span>
+            <div class="mini">{{ c.mensaje_respuesta or '' }}</div></td></tr>
+      {% else %}<tr><td colspan="5" class="vacio">Todavía no hay cambios</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  <div class="tarjeta">
+    <h2>Versiones de las reglas</h2>
+    <table>
+      <thead><tr><th>Versión</th><th>Cambiada por</th><th>Fecha</th></tr></thead>
+      <tbody>
+      {% for v in versiones %}<tr><td>v{{ v.version }}</td><td>{{ v.cambiado_por }}</td><td class="nw">{{ v.momento }}</td></tr>
+      {% else %}<tr><td colspan="3" class="vacio">El ESP32 todavía no envió sus reglas</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% if rol == 'admin' %}
+    <h2 style="margin-top:20px">Dispositivo</h2>
+    <form method="post" action="{{ url_for('editar_dispositivo') }}" class="botones" style="align-items:end">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div><label>Nombre</label><input name="nombre" value="{{ disp.nombre if disp else dispositivo_id }}"></div>
+      <div><label>Ubicación</label><input name="ubicacion" value="{{ disp.ubicacion if disp and disp.ubicacion else '' }}" placeholder="Ej. Laboratorio 3"></div>
+      <button type="submit">Guardar</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

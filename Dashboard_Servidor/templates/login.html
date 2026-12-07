@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Iniciar sesión{% endblock %}
+{% block contenido %}
+<div class="tarjeta login">
+  <h1>Iniciar sesión</h1>
+  <p class="sub">Dashboard de protección de objetos de alto valor</p>
+  <form method="post">
+    <div class="campo"><label for="usuario">Usuario</label><input id="usuario" name="usuario" autofocus required></div>
+    <div class="campo"><label for="clave">Clave</label><input id="clave" name="clave" type="password" required></div>
+    <button class="primario" type="submit" style="width:100%">Entrar</button>
+  </form>
+</div>
+{% endblock %}

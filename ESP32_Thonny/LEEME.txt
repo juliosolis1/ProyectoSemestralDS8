@@ -1,0 +1,12 @@
+CODIGO DEL ESP32 (MicroPython) - Proyecto 3, Desarrollo de Software VIII
+
+1. Abre credenciales.py y pon: nombre y clave del Wi-Fi (2.4 GHz) y la IP de la PC en MQTT_BROKER.
+2. En Thonny (interprete MicroPython ESP32), panel Archivos: selecciona TODOS estos archivos,
+   clic derecho -> "Subir a /".
+3. Antes de la primera vez, abre prueba_hardware.py y dale Run (F5) para probar cada pieza.
+4. Presiona EN en el ESP32: main.py arranca solo.
+
+Boton fisico: mantener 2 s = armar/desarmar. Pulsacion corta = confirmar aviso/alarma
+o desarmar durante el tiempo de gracia.
+
+Todos los detalles estan en la Guia completa del proyecto.

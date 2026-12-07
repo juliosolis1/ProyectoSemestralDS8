@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Bitácora{% endblock %}
+{% block contenido %}
+<h1>Bitácora</h1>
+<p class="sub">Cada acción queda registrada con el usuario que la hizo</p>
+<div class="tarjeta">
+  <h2>Comandos enviados al ESP32</h2>
+  <div class="tabla-scroll"><table>
+    <thead><tr><th>#</th><th>Fecha</th><th>Usuario</th><th>Comando</th><th>Parámetros</th><th>Resultado</th><th>Respuesta del ESP32</th></tr></thead>
+    <tbody>
+    {% for c in comandos %}
+      <tr><td>{{ c.id }}</td><td class="nw">{{ c.enviado_en }}</td><td>{{ c.usuario }}</td><td>{{ c.cmd }}</td>
+        <td class="mini">{{ c.parametros if c.parametros != '{}' else '' }}</td>
+        <td><span class="pastilla {{ 'ok' if c.resultado == 'aceptado' else ('mal' if c.resultado == 'rechazado' else 'neutro') }}">{{ c.resultado }}</span></td>
+        <td class="mini">{{ c.mensaje_respuesta or '' }}</td></tr>
+    {% else %}<tr><td colspan="7" class="vacio">Todavía no se envían comandos</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<div class="tarjeta" style="margin-top:16px">
+  <h2>Accesos y acciones en el dashboard</h2>
+  <div class="tabla-scroll"><table>
+    <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th><th>IP</th></tr></thead>
+    <tbody>
+    {% for a in auditoria %}
+      <tr><td class="nw">{{ a.momento }}</td><td>{{ a.usuario or '—' }}</td><td>{{ a.accion }}</td><td class="mini">{{ a.detalle or '' }}</td><td class="mini">{{ a.ip or '' }}</td></tr>
+    {% else %}<tr><td colspan="5" class="vacio">Sin registros</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

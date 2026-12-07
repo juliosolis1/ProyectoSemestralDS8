@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block titulo %}Historial{% endblock %}
+{% block contenido %}
+<h1>Historial de eventos</h1>
+<p class="sub">Todo lo que ha pasado, con fecha, hora, tipo, severidad y quién lo hizo</p>
+
+<div class="rejilla r2">
+  <div class="tarjeta">
+    <h2>Últimos 7 días</h2>
+    <div class="barras">
+      {% for d in dias %}
+      <div class="barra-dia" title="{{ d.fecha }}: {{ d.total }} eventos">
+        <div class="num">{{ d.total }}</div>
+        <div class="barra-pila" style="height: {{ (d.total / maximo * 100) | round(0) }}%">
+          {% set info = d.total - d.avisos - d.alertas - d.criticas %}
+          {% if d.total %}
+          <div class="b-info" style="flex: {{ info }}"></div>
+          <div class="b-aviso" style="flex: {{ d.avisos }}"></div>
+          <div class="b-alerta" style="flex: {{ d.alertas }}"></div>
+          <div class="b-critica" style="flex: {{ d.criticas }}"></div>
+          {% endif %}
+        </div>
+        <div class="dia">{{ d.etiqueta }} {{ d.fecha[8:] }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="leyenda"><span><i class="b-info"></i>info</span><span><i class="b-aviso"></i>aviso</span>
+      <span><i class="b-alerta"></i>alerta</span><span><i class="b-critica"></i>crítica</span></div>
+  </div>
+  <div class="tarjeta">
+    <h2>Hoy</h2>
+    <dl class="lista-datos">
+      <dt>Eventos</dt><dd>{{ hoy.total }}</dd>
+      <dt>Avisos (nivel 1)</dt><dd>{{ hoy.avisos }}</dd>
+      <dt>Alertas (nivel 2)</dt><dd>{{ hoy.alertas }}</dd>
+      <dt>Críticas (nivel 3)</dt><dd>{{ hoy.criticas }}</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="tarjeta" style="margin-top:16px">
+  <form class="filtros" method="get">
+    <div><label>Desde</label><input type="date" name="desde" value="{{ args.desde }}"></div>
+    <div><label>Hasta</label><input type="date" name="hasta" value="{{ args.hasta }}"></div>
+    <div><label>Tipo de evento</label>
+      <select name="tipo"><option value="">Todos</option>
+        {% for t in tipos %}<option value="{{ t.tipo }}" {{ 'selected' if args.tipo == t.tipo }}>{{ t.nombre }}</option>{% endfor %}
+      </select></div>
+    <div><label>Severidad</label>
+      <select name="severidad"><option value="">Todas</option>
+        {% for s in severidades %}<option value="{{ s }}" {{ 'selected' if args.severidad == s }}>{{ s }}</option>{% endfor %}
+      </select></div>
+    <div><label>Buscar</label><input name="q" value="{{ args.q }}" placeholder="texto o usuario"></div>
+    <div class="botones">
+      <button class="primario" type="submit">Filtrar</button>
+      <a class="boton" href="{{ url_for('historial') }}">Limpiar</a>
+      <a class="boton" href="{{ url_for('historial_csv', **args) }}">Exportar CSV</a>
+    </div>
+  </form>
+</div>
+
+<div class="tarjeta" style="margin-top:16px">
+  <h2>{{ total }} evento{{ '' if total == 1 else 's' }}</h2>
+  <div class="tabla-scroll">
+  <table>
+    <thead><tr><th>Fecha</th><th>Hora</th><th>Evento</th><th>Severidad</th><th>Nivel</th><th>Detalle</th><th>Modo</th><th>Quién / origen</th></tr></thead>
+    <tbody>
+    {% for e in filas %}
+      <tr>
+        <td class="nw">{{ e.fecha }}</td>
+        <td class="nw">{{ e.hora }}</td>
+        <td>{{ e.evento }}</td>
+        <td><span class="pastilla sev-{{ e.severidad }}">{{ e.severidad }}</span></td>
+        <td>{{ e.nivel }}</td>
+        <td>{{ e.detalle }}{% if e.diferido %} <span class="pastilla neutro" title="Se guardó en el ESP32 sin conexión y llegó después">diferido</span>{% endif %}</td>
+        <td>{{ e.modo or '' }}</td>
+        <td>{{ e.usuario or '' }}{% if e.usuario %} · {% endif %}<span class="mini">{{ e.origen }}</span></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="vacio">No hay eventos con esos filtros</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if paginas > 1 %}
+  <div class="paginas">
+    {% set a = dict(args) %}
+    {% if pagina > 1 %}<a class="boton" href="{{ url_for('historial', pagina=pagina-1, **a) }}">← Anterior</a>{% endif %}
+    <span>Página {{ pagina }} de {{ paginas }}</span>
+    {% if pagina < paginas %}<a class="boton" href="{{ url_for('historial', pagina=pagina+1, **a) }}">Siguiente →</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

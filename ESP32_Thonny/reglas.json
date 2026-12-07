@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "modo": "vigilancia",
+  "pir_estabilizacion_s": 60,
+  "persistencia_s": 5,
+  "ir_antirrebote_ms": 300,
+  "ir_activo_bajo": true,
+  "tiempo_salida_s": 5,
+  "gracia_s": 10,
+  "escalamiento_s": 20,
+  "escalamientos_max": 3,
+  "enfriamiento_s": 30,
+  "mantenimiento_max_min": 30,
+  "horario_clase": {
+    "activo": false,
+    "inicio": "07:00",
+    "fin": "12:00",
+    "dias": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "registrar_presencia": true
+  },
+  "armado_auto": {
+    "activo": false,
+    "armar": "18:00",
+    "desarmar": "07:00"
+  }
+}

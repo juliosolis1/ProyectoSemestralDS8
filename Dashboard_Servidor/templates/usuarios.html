@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}Usuarios{% endblock %}
+{% block contenido %}
+<h1>Usuarios</h1>
+<p class="sub">Las claves se guardan cifradas (hash), nunca en texto plano</p>
+<div class="rejilla r2">
+  <div class="tarjeta">
+    <table>
+      <thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Creado</th><th></th></tr></thead>
+      <tbody>
+      {% for u in lista %}
+        <tr><td>{{ u.usuario }}</td><td>{{ u.rol }}</td>
+          <td><span class="pastilla {{ 'ok' if u.activo else 'mal' }}">{{ 'activo' if u.activo else 'inactivo' }}</span></td>
+          <td class="mini">{{ u.creado_en }}</td>
+          <td>{% if u.usuario != usuario %}
+            <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ u.id }}">
+              <button name="accion" value="{{ 'desactivar' if u.activo else 'activar' }}">{{ 'Desactivar' if u.activo else 'Activar' }}</button></form>
+          {% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div>
+    <div class="tarjeta">
+      <h2>Nuevo usuario</h2>
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="campo"><label>Usuario</label><input name="usuario" required></div>
+        <div class="campo"><label>Clave (mínimo 6)</label><input name="clave" type="password" minlength="6" required></div>
+        <div class="campo"><label>Rol</label><select name="rol"><option value="operador">operador (ve y controla)</option><option value="admin">admin (además cambia reglas y usuarios)</option></select></div>
+        <button class="primario" name="accion" value="crear">Crear</button>
+      </form>
+    </div>
+    <div class="tarjeta" style="margin-top:16px">
+      <h2>Cambiar mi clave</h2>
+      <form method="post">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="campo"><input name="clave" type="password" minlength="6" placeholder="Nueva clave" required></div>
+        <button name="accion" value="cambiar_clave">Cambiar</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
